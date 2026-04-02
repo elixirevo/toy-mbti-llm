@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import streamlit as st
 
 from mbti_core import (
@@ -33,6 +35,15 @@ def init_state() -> None:
 
     st.session_state.setdefault("preparation_data", None)
     st.session_state.setdefault("result_data", None)
+
+
+def get_default_api_key() -> str:
+    try:
+        secret_api_key = st.secrets.get("OPENAI_API_KEY", "").strip()
+    except Exception:
+        secret_api_key = ""
+
+    return secret_api_key or os.getenv("OPENAI_API_KEY", "").strip()
 
 
 def render_profile(profile_data: dict) -> None:
@@ -133,11 +144,17 @@ with st.sidebar:
     if selected_model == "직접 입력":
         custom_model_name = st.text_input("커스텀 모델명", value=DEFAULT_MODEL_NAME)
     model_name = custom_model_name.strip() if selected_model == "직접 입력" else selected_model
-    api_key = st.text_input(
-        "OpenAI API Key",
+    default_api_key = get_default_api_key()
+    api_key_input = st.text_input(
+        "OpenAI API Key (선택)",
         type="password",
-        help="서버 환경변수 대신 현재 세션에서만 사용할 API 키입니다.",
+        help="비워두면 Streamlit secrets 또는 OPENAI_API_KEY 환경변수를 사용합니다.",
     ).strip()
+    api_key = api_key_input or default_api_key
+    if default_api_key:
+        st.caption("배포 환경에 저장된 OpenAI API 키를 기본값으로 사용합니다.")
+    else:
+        st.caption("배포 시에는 Streamlit secrets에 OPENAI_API_KEY를 설정하면 편합니다.")
     num_questions = st.slider(
         "2차 질문 개수",
         min_value=4,
